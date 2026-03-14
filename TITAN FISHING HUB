@@ -1,0 +1,307 @@
+-- TITAN FISHING HUB (MODERN UI FULL VERSION)
+-- TITAN: Modern UI, Toggle States, Optimized Loops
+
+local player = game.Players.LocalPlayer
+local rs = game:GetService("ReplicatedStorage")
+local UIS = game:GetService("UserInputService")
+
+-- ===== CONFIG =====
+local REMOTE_CAST = "CastRod"
+local REMOTE_CATCH = "ReelFish"
+local REMOTE_SKILL = "UseSkill"
+local REMOTE_SELL = "SellAll"
+
+local Toggles = {
+    AutoRod = false,
+    AutoCast = false,
+    AutoCatch = false,
+    FastFish = false,
+    AutoSkill = false,
+    AutoSell = false
+}
+
+-- ===== GUI CREATION =====
+local gui = Instance.new("ScreenGui", game.CoreGui)
+gui.Name = "TitanFishingModern"
+gui.ResetOnSpawn = false
+
+-- // NÚT MỞ MENU (Toggle Button)
+local toggleBtn = Instance.new("TextButton", gui)
+toggleBtn.Size = UDim2.new(0, 130, 0, 45)
+toggleBtn.Position = UDim2.new(0, 20, 0, 200)
+toggleBtn.Text = "OPEN HUB"
+toggleBtn.Font = Enum.Font.GothamBold
+toggleBtn.TextSize = 14
+toggleBtn.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+toggleBtn.TextColor3 = Color3.new(1, 1, 1)
+toggleBtn.AutoButtonColor = true
+
+local btnCorner = Instance.new("UICorner", toggleBtn)
+btnCorner.CornerRadius = UDim.new(0, 8)
+
+local btnStroke = Instance.new("UIStroke", toggleBtn)
+btnStroke.Color = Color3.fromRGB(80, 80, 80)
+btnStroke.Thickness = 1.5
+
+-- // KHUNG CHÍNH (Main Frame)
+local main = Instance.new("Frame", gui)
+main.Size = UDim2.new(0, 560, 0, 400)
+main.Position = UDim2.new(0.5, -280, 0.5, -200)
+main.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+main.Visible = false
+main.BorderSizePixel = 0
+
+local mainCorner = Instance.new("UICorner", main)
+mainCorner.CornerRadius = UDim.new(0, 12)
+
+local mainStroke = Instance.new("UIStroke", main)
+mainStroke.Color = Color3.fromRGB(50, 50, 50)
+
+-- // THANH TIÊU ĐỀ (Title Bar)
+local titleBar = Instance.new("Frame", main)
+titleBar.Size = UDim2.new(1, 0, 0, 50)
+titleBar.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+titleBar.BorderSizePixel = 0
+
+local titleCorner = Instance.new("UICorner", titleBar)
+titleCorner.CornerRadius = UDim.new(0, 12)
+
+local title = Instance.new("TextLabel", titleBar)
+title.Size = UDim2.new(1, 0, 1, 0)
+title.BackgroundTransparency = 1
+title.Text = "🎣 TITAN FISHING HUB"
+title.TextColor3 = Color3.new(1, 1, 1)
+title.Font = Enum.Font.GothamBold
+title.TextSize = 18
+
+-- // CỘT TAB (Tab Container)
+local tabsFrame = Instance.new("Frame", main)
+tabsFrame.Size = UDim2.new(0, 130, 1, -60)
+tabsFrame.Position = UDim2.new(0, 10, 0, 55)
+tabsFrame.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+
+local tabsCorner = Instance.new("UICorner", tabsFrame)
+tabsCorner.CornerRadius = UDim.new(0, 8)
+
+-- // KHUNG NỘI DUNG (Content Container)
+local contentFrame = Instance.new("Frame", main)
+contentFrame.Size = UDim2.new(1, -150, 1, -60)
+contentFrame.Position = UDim2.new(0, 140, 0, 55)
+contentFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+contentFrame.BackgroundTransparency = 1
+
+-- Function tạo trang nội dung
+local pages = {}
+local function createPage()
+    local page = Instance.new("Frame", contentFrame)
+    page.Size = UDim2.new(1, 0, 1, 0)
+    page.BackgroundTransparency = 1
+    page.Visible = false
+    return page
+end
+
+local fishingPage = createPage()
+local skillPage = createPage()
+local farmPage = createPage()
+local tpPage = createPage()
+
+fishingPage.Visible = true -- Mặc định mở trang Fishing
+
+-- // TẠO NÚT TAB (Tab Buttons)
+local function createTabBtn(name, posY, page)
+    local btn = Instance.new("TextButton", tabsFrame)
+    btn.Size = UDim2.new(1, 0, 0, 40)
+    btn.Position = UDim2.new(0, 0, 0, posY)
+    btn.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+    btn.TextColor3 = Color3.new(1, 1, 1)
+    btn.Text = name
+    btn.Font = Enum.Font.GothamSemibold
+    btn.TextSize = 14
+    btn.AutoButtonColor = true
+    
+    local btnC = Instance.new("UICorner", btn)
+    btnC.CornerRadius = UDim.new(0, 6)
+    
+    btn.MouseButton1Click:Connect(function()
+        -- Ẩn hết trang khác
+        for _, p in pairs(contentFrame:GetChildren()) do
+            if p:IsA("Frame") then p.Visible = false end
+        end
+        page.Visible = true
+    end)
+end
+
+createTabBtn("🎣 Fishing", 5, fishingPage)
+createTabBtn("⚡ Skills", 50, skillPage)
+createTabBtn("💰 Farm", 95, farmPage)
+createTabBtn("📍 Teleport", 140, tpPage)
+
+-- // HÀM TẠO NÚT CHỨC NĂNG (Modern Toggle Button)
+local function createToggle(text, parent, posY, callback)
+    local btn = Instance.new("TextButton", parent)
+    btn.Size = UDim2.new(0, 260, 0, 45)
+    btn.Position = UDim2.new(0, 20, 0, posY)
+    btn.BackgroundColor3 = Color3.fromRGB(45, 45, 45) -- Màu mặc định (Tắt)
+    btn.TextColor3 = Color3.new(1, 1, 1)
+    btn.Font = Enum.Font.GothamSemibold
+    btn.TextSize = 14
+    btn.Text = text .. " [OFF]"
+    
+    local btnCorner = Instance.new("UICorner", btn)
+    btnCorner.CornerRadius = UDim.new(0, 6)
+    
+    local isOn = false
+    
+    btn.MouseButton1Click:Connect(function()
+        isOn = not isOn
+        callback(isOn)
+        
+        if isOn then
+            btn.BackgroundColor3 = Color3.fromRGB(45, 150, 80) -- Xanh lá (Bật)
+            btn.Text = text .. " [ON]"
+        else
+            btn.BackgroundColor3 = Color3.fromRGB(45, 45, 45) -- Xám (Tắt)
+            btn.Text = text .. " [OFF]"
+        end
+    end)
+    
+    return btn
+end
+
+-- // HÀM TẠO NÚT BẤM THƯỜNG (Action Button)
+local function createButton(text, parent, posY, callback)
+    local btn = Instance.new("TextButton", parent)
+    btn.Size = UDim2.new(0, 260, 0, 45)
+    btn.Position = UDim2.new(0, 20, 0, posY)
+    btn.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+    btn.TextColor3 = Color3.new(1, 1, 1)
+    btn.Font = Enum.Font.GothamSemibold
+    btn.TextSize = 14
+    btn.Text = text
+    
+    local btnCorner = Instance.new("UICorner", btn)
+    btnCorner.CornerRadius = UDim.new(0, 6)
+    
+    btn.MouseButton1Click:Connect(callback)
+    return btn
+end
+
+-- ===== SETUP CÁC TRANG =====
+
+-- 1. FISHING PAGE
+createToggle("Auto Equip Rod", fishingPage, 20, function(state) Toggles.AutoRod = state end)
+createToggle("Auto Cast Rod", fishingPage, 75, function(state) Toggles.AutoCast = state end)
+createToggle("Auto Catch Fish", fishingPage, 130, function(state) Toggles.AutoCatch = state end)
+createToggle("Fast Fishing", fishingPage, 185, function(state) Toggles.FastFish = state end)
+
+createButton("STOP ALL FISHING", fishingPage, 250, function()
+    Toggles.AutoRod = false
+    Toggles.AutoCast = false
+    Toggles.AutoCatch = false
+    Toggles.FastFish = false
+end)
+
+-- 2. SKILLS PAGE
+createToggle("Auto Skill / Spam", skillPage, 20, function(state) Toggles.AutoSkill = state end)
+
+createButton("STOP SKILL", skillPage, 75, function()
+    Toggles.AutoSkill = false
+end)
+
+-- 3. FARM PAGE
+createToggle("Auto Sell Fish", farmPage, 20, function(state) Toggles.AutoSell = state end)
+createButton("Sell Fish Now", farmPage, 75, function()
+    pcall(function()
+        rs:WaitForChild(REMOTE_SELL):FireServer()
+    end)
+end)
+
+createButton("STOP AUTO SELL", farmPage, 130, function()
+    Toggles.AutoSell = false
+end)
+
+-- 4. TELEPORT PAGE
+local function teleportTo(pos)
+    local char = player.Character
+    if char and char:FindFirstChild("HumanoidRootPart") then
+        char.HumanoidRootPart.CFrame = CFrame.new(pos)
+    end
+end
+
+createButton("Teleport Island 1", tpPage, 20, function() teleportTo(Vector3.new(100, 10, 100)) end)
+createButton("Teleport Island 2", tpPage, 75, function() teleportTo(Vector3.new(600, 10, 200)) end)
+createButton("Teleport Island 3", tpPage, 130, function() teleportTo(Vector3.new(1100, 10, -200)) end)
+createButton("Teleport Island 4", tpPage, 185, function() teleportTo(Vector3.new(1600, 10, 350)) end)
+createButton("Teleport Island 5", tpPage, 240, function() teleportTo(Vector3.new(2100, 10, -450)) end)
+
+-- ===== LOGIC HỆ THỐNG =====
+
+-- Toggle Menu Click
+toggleBtn.MouseButton1Click:Connect(function()
+    main.Visible = not main.Visible
+    toggleBtn.Text = main.Visible and "CLOSE HUB" or "OPEN HUB"
+end)
+
+-- Phím tắt RightControl
+UIS.InputBegan:Connect(function(i, gp)
+    if not gp and i.KeyCode == Enum.KeyCode.RightControl then
+        main.Visible = not main.Visible
+        toggleBtn.Text = main.Visible and "CLOSE HUB" or "OPEN HUB"
+    end
+end)
+
+-- Vòng lặp chính (Loop System)
+task.spawn(function()
+    while task.wait(0.1) do -- Chạy vòng lặp nhanh, kiểm soát logic bên trong
+        local waitTime = 1
+        
+        -- Fast Fishing logic
+        if Toggles.FastFish then
+            waitTime = 0.2
+        end
+
+        -- Auto Equip Rod
+        if Toggles.AutoRod then
+            pcall(function()
+                local char = player.Character
+                if char then
+                    for _, tool in pairs(player.Backpack:GetChildren()) do
+                        if tool:IsA("Tool") and tool.Name:lower():find("rod") then
+                            tool.Parent = char
+                        end
+                    end
+                end
+            end)
+        end
+
+        -- Auto Cast
+        if Toggles.AutoCast then
+            pcall(function()
+                rs:WaitForChild(REMOTE_CAST):FireServer()
+            end)
+        end
+
+        -- Auto Catch
+        if Toggles.AutoCatch then
+            pcall(function()
+                rs:WaitForChild(REMOTE_CATCH):FireServer()
+            end)
+        end
+
+        -- Auto Skill
+        if Toggles.AutoSkill then
+            pcall(function()
+                rs:WaitForChild(REMOTE_SKILL):FireServer()
+            end)
+        end
+
+        -- Auto Sell
+        if Toggles.AutoSell then
+            pcall(function()
+                rs:WaitForChild(REMOTE_SELL):FireServer()
+            end)
+        end
+
+        task.wait(waitTime)
+    end
+end)
